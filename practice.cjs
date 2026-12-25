@@ -73,16 +73,74 @@ exports.openPractice = async function openPractice(
       } else if (route === "GET /rest/v1/event_status") {
         data = (await db.query("select * from public.event_status")).rows[0];
       } else if (
-        route === "POST /rest/v1/rpc/meet_api" &&
+        (route === "POST /rest/v1/rpc/meet_api" ||
+          route === "POST /rest/v1/rpc/archive_attendance") &&
         req.headers.apikey === secret
       ) {
-        data = (
-          await db.query("select public.meet_api($1,$2,$3) v", [
-            b.op,
-            b.actor ?? null,
-            b.payload ?? {},
-          ])
-        ).rows[0].v;
+        if (
+          route === "POST /rest/v1/rpc/archive_attendance" &&
+          req.headers.apikey === secret &&
+          event &&
+          b.actor === admin.id
+        ) {
+          data = (
+            await db.query("select public.archive_attendance($1,$2,$3) v", [
+              b.actor,
+              b.expected_total,
+              b.expected_revision,
+            ])
+          ).rows[0].v;
+        } else if (b.op === "archivePractice") {
+          if (
+            event ||
+            port !== 55460 ||
+            b.actor !== admin.id ||
+            directory !==
+              path.join(
+                require("node:os").homedir(),
+                "AppData",
+                "Local",
+                "SKCET-Alumni-2026",
+                "practice",
+              )
+          )
+            return res.writeHead(403).end('{"message":"Practice only"}');
+          data = await db.transaction(async (tx) => {
+            const state = (
+              await tx.query(
+                "select total,revision from public.event_status where id=1 for update",
+              )
+            ).rows[0];
+            if (
+              !state.total ||
+              state.total !== b.payload.total ||
+              state.revision !== b.payload.revision ||
+              (await tx.query("select 1 from meet.draws limit 1")).rows.length
+            )
+              throw Error(
+                "Attendance changed or a draw exists. Refresh and check the list.",
+              );
+            await tx.exec(
+              "create table if not exists meet.practice_archive (saved timestamptz default now(), records jsonb not null); alter table meet.practice_archive enable row level security",
+            );
+            const backup = await tx.query(
+              "insert into meet.practice_archive(records) select jsonb_agg(a order by n) from meet.alumni a returning jsonb_array_length(records) as count",
+            );
+            if (backup.rows[0].count !== state.total)
+              throw Error("Attendance mismatch. Reset cancelled.");
+            await tx.exec(
+              "delete from meet.alumni; update public.event_status set total=0, revision=revision+1 where id=1",
+            );
+            return true;
+          });
+        } else
+          data = (
+            await db.query("select public.meet_api($1,$2,$3) v", [
+              b.op,
+              b.actor ?? null,
+              b.payload ?? {},
+            ])
+          ).rows[0].v;
       } else return res.writeHead(403).end('{"message":"Forbidden"}');
       res.end(JSON.stringify(data));
     } catch (e) {
@@ -200,6 +258,28 @@ exports.openPractice = async function openPractice(
         .rows.length
     )
       throw Error("Practice administrator mismatch. Check " + file);
+    if (
+      event &&
+      !(
+        await db.query(
+          "select to_regprocedure('public.archive_attendance(uuid,integer,integer)') v",
+        )
+      ).rows[0].v
+    )
+      await db.transaction(
+        async (tx) =>
+          await tx.exec(
+            fs.readFileSync(
+              path.join(
+                __dirname,
+                "supabase",
+                "migrations",
+                "202612250002_archive.sql",
+              ),
+              "utf8",
+            ),
+          ),
+      );
     ready = true;
     console.log(
       (event ? "LOCAL EVENT 2026" : "LOCAL PRACTICE ONLY") +

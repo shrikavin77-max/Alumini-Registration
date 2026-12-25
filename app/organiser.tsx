@@ -37,6 +37,7 @@ export default function Organiser({ r }: { r: string }) {
   const game = r === "lucky-draw",
     history = r === "draw-history",
     admin = !game && !history;
+  const [revision, setRevision] = useState(0);
   const [controls, allow] = useState(false);
   const [session, S] = useState<Session | null>(null),
     [rows, R] = useState<Ticket[] | null>(null),
@@ -124,6 +125,14 @@ export default function Organiser({ r }: { r: string }) {
           }
           return;
         }
+        if (
+          admin &&
+          version &&
+          version.split(":")[1] !== String(state.data.revision)
+        ) {
+          latest = 0;
+          snapshot = [];
+        }
         const [d, list] = await Promise.all([
           call("live"),
           admin
@@ -148,6 +157,7 @@ export default function Organiser({ r }: { r: string }) {
               ...snapshot,
             ];
             latest = snapshot[0]?.n || 0;
+            setRevision(state.data.revision);
             R(snapshot);
           } else R(list);
           version = current;
@@ -355,6 +365,47 @@ export default function Organiser({ r }: { r: string }) {
                   </>
                 )}
               </nav>
+              {controls && (
+                <section style={{ marginBlock: 16 }}>
+                  <button
+                    style={{ backgroundColor: "#982318" }}
+                    disabled={busy || !rows.length || !!draw || opened}
+                    onClick={() => {
+                      const phrase = "CLEAR " + rows.length;
+                      if (
+                        prompt(
+                          "Archive all " +
+                            rows.length +
+                            " registrations, including hidden results? Old tickets will stop working. Attendance returns to zero and the next number is 0001. Registration stays closed. Type " +
+                            phrase +
+                            " to confirm.",
+                        ) !== phrase
+                      )
+                        return;
+                      run(async () => {
+                        const practice =
+                          process.env.NODE_ENV === "development" &&
+                          process.env.NEXT_PUBLIC_SUPABASE_URL ===
+                            "http://127.0.0.1:55460";
+                        await call(
+                          practice ? "archivePractice" : "archiveAttendance",
+                          { total: rows.length, revision },
+                        );
+                        location.reload();
+                      });
+                    }}
+                  >
+                    Clear records
+                  </button>
+                  <p>
+                    {draw
+                      ? "Records locked after the first draw."
+                      : opened
+                        ? "Close registration before clearing records."
+                        : "A private archive is saved before clearing all records."}
+                  </p>
+                </section>
+              )}
               <Reception onSaved={() => refresh.current()} />
               <Attendance rows={rows} />
             </>

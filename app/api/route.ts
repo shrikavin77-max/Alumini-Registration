@@ -39,6 +39,8 @@ export async function POST(req: Request) {
       id,
       step,
       previous,
+      revision,
+      total,
       legacyKey,
       after,
       requestId,
@@ -55,6 +57,21 @@ export async function POST(req: Request) {
       (await cookies()).delete("skcet26-55460");
       return Response.json(true, { headers: { "Cache-Control": "no-store" } });
     }
+    if (
+      op === "archivePractice" &&
+      !(
+        process.env.NODE_ENV === "development" &&
+        process.env.SKCET_DESKTOP_DEV === "1" &&
+        !process.env.VERCEL &&
+        process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:55460" &&
+        origin === "http://localhost:3000" &&
+        req.headers.get("host") === "localhost:3000" &&
+        Number.isSafeInteger(total) &&
+        total > 0 &&
+        Number.isSafeInteger(revision)
+      )
+    )
+      return fail("Practice only", 403);
     if (op === "logout" && origin) {
       (await cookies()).delete("skcet-organiser");
       return Response.json(true);
@@ -63,6 +80,8 @@ export async function POST(req: Request) {
       ![
         "register",
         "ticket",
+        "archivePractice",
+        "archiveAttendance",
         "session",
         "list",
         "host",
@@ -159,11 +178,44 @@ export async function POST(req: Request) {
       if (!collegeEmail(user.email)) return fail("Forbidden", 403);
       const controls = user.app_metadata?.event_admin === true;
       if (
-        ["open", "close", "freeze", "advance", "host"].includes(op) &&
+        [
+          "archiveAttendance",
+          "archivePractice",
+          "open",
+          "close",
+          "freeze",
+          "advance",
+          "host",
+        ].includes(op) &&
         !controls
       )
         return fail("Forbidden", 403);
       actor = user.id;
+      if (op === "archiveAttendance") {
+        if (
+          !controls ||
+          !origin ||
+          !Number.isSafeInteger(total) ||
+          total < 1 ||
+          !Number.isSafeInteger(revision)
+        )
+          return fail("Forbidden", 403);
+        const archive = await db.rpc("archive_attendance", {
+          actor,
+          expected_total: total,
+          expected_revision: revision,
+        });
+        if (archive.error || archive.data !== true)
+          return fail(
+            archive.error?.code === "P0001"
+              ? archive.error.message
+              : "Clear unavailable. Check the archive migration and refresh.",
+            409,
+          );
+        return Response.json(true, {
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
       if (op === "session") {
         const access = await db.rpc("meet_api", {
           op: "host",
@@ -196,6 +248,7 @@ export async function POST(req: Request) {
       op,
       actor,
       payload: {
+        ...(op === "archivePractice" ? { total, revision } : {}),
         hosted:
           process.env.VERCEL === "1" ||
           !process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith(

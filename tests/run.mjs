@@ -26,6 +26,7 @@ try {
   );
   await q(readFileSync("supabase/migrations/202612240001_event.sql", "utf8"));
   await q(readFileSync("supabase/migrations/202612250001_guard.sql", "utf8"));
+  await q(readFileSync("supabase/migrations/202612250002_archive.sql", "utf8"));
   const admin = crypto.randomUUID(),
     user = crypto.randomUUID();
   await q("insert into meet.admins values($1)", [admin]);
@@ -77,6 +78,41 @@ try {
   await assert.rejects(q(confirmed), /Not a fresh event/);
   await q("rollback to before_reset");
   assert.equal((await api("list")).length, 3);
+  const clear = (uid, count = 3) =>
+    q(
+      "select public.archive_attendance($1,$2,(select revision from public.event_status)) v",
+      [uid, count],
+    );
+  await q("savepoint opened");
+  await assert.rejects(clear(admin), /Close registration/);
+  await q("rollback to opened");
+  await api("close");
+  await q("savepoint closed");
+  await assert.rejects(clear(user), /Forbidden/);
+  await q("rollback to closed");
+  await assert.rejects(clear(admin, 2), /Attendance changed/);
+  await q("rollback to closed");
+  assert.equal(await clear(admin), true);
+  assert.equal(
+    await q(
+      "select jsonb_array_length(records) v from meet.registration_archive",
+    ),
+    3,
+  );
+  assert.equal((await api("list")).length, 0);
+  await api("open");
+  assert.equal(
+    (
+      await api("register", crypto.randomUUID(), {
+        key: "fresh",
+        name: "New Guest",
+        dept: "IT",
+        batch: 2018,
+      })
+    ).n,
+    1,
+  );
+  console.log("Archive guards, recovery copy and restart at 0001 passed");
   await q("rollback");
   console.log("Empty event 0001-0003, seed guard and reset refusal passed");
   await q("set meet.seed_demo='yes'");
