@@ -65,7 +65,7 @@ const server = createServer(async (req, res) => {
       const login = path.endsWith("/token");
       if (
         login
-          ? email !== "admin@example.com" || b.password !== demoPassword
+          ? email !== "25ad001@skcet.ac.in" || b.password !== demoPassword
           : !email || b.token !== "123456"
       )
         throw Error("Use the local demo credentials");
@@ -74,7 +74,7 @@ const server = createServer(async (req, res) => {
         id: login ? admin : users.get(email),
         email,
         email_confirmed_at: new Date().toISOString(),
-        app_metadata: {},
+        app_metadata: { event_admin: login },
         user_metadata: {},
         aud: "authenticated",
       };

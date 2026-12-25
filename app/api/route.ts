@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { database } from "../../lib/server";
+import { database, collegeEmail } from "../../lib/server";
 import { randomBytes, createHash } from "node:crypto";
 import { departments } from "../../lib/config";
 export async function POST(req: Request) {
@@ -55,10 +55,15 @@ export async function POST(req: Request) {
       (await cookies()).delete("skcet26-55460");
       return Response.json(true, { headers: { "Cache-Control": "no-store" } });
     }
+    if (op === "logout" && origin) {
+      (await cookies()).delete("skcet-organiser");
+      return Response.json(true);
+    }
     if (
       ![
         "register",
         "ticket",
+        "session",
         "list",
         "host",
         "assist",
@@ -151,7 +156,37 @@ export async function POST(req: Request) {
         data: { user },
       } = await db.auth.getUser(jwt);
       if (!user) return fail("Please sign in again", 401);
+      if (!collegeEmail(user.email)) return fail("Forbidden", 403);
+      const controls = user.app_metadata?.event_admin === true;
+      if (
+        ["open", "close", "freeze", "advance", "host"].includes(op) &&
+        !controls
+      )
+        return fail("Forbidden", 403);
       actor = user.id;
+      if (op === "session") {
+        const access = await db.rpc("meet_api", {
+          op: "host",
+          actor,
+          payload: {},
+        });
+        if (access.error || !Array.isArray(access.data))
+          return fail("Organiser access not approved.", 403);
+        (await cookies()).set("skcet-organiser", jwt, {
+          httpOnly: true,
+          secure:
+            !process.env.NEXT_PUBLIC_SUPABASE_URL!.startsWith(
+              "http://127.0.0.1:",
+            ),
+          sameSite: "strict",
+          path: "/",
+          maxAge: 86400,
+        });
+        return Response.json(
+          { controls },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       if (op === "assist")
         key = createHash("sha256")
           .update("reception:" + actor + ":" + requestId)

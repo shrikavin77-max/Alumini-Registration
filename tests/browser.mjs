@@ -18,9 +18,9 @@ export function localServer(q, admin, web = 55441, backend = 55442) {
         : uid;
     const user = {
       id: actor,
-      email: "guest@example.org",
+      email: actor === admin ? "25ad001@skcet.ac.in" : "25ad002@skcet.ac.in",
       email_confirmed_at: new Date().toISOString(),
-      app_metadata: {},
+      app_metadata: { event_admin: actor === admin },
       user_metadata: {},
       aud: "authenticated",
     };
@@ -192,9 +192,9 @@ export async function browserTest(q, admin) {
     assert.equal((await request({ op: "list" })).status(), 401);
     await page.setViewportSize({ width: 1600, height: 900 });
     await visit("admin");
-    await page.locator("[type=email]").fill("admin@example.org");
+    await page.locator("[type=email]").fill("25ad001@skcet.ac.in");
     await page.locator("[type=password]").fill("test-password");
-    await click("Sign in");
+    await click("Login");
     await see("2003 alumni registered");
     await see("Eligible participants 2000");
     const arrival = await browser.newPage();

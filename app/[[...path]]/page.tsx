@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { approved } from "../../lib/server";
 import Event from "../event";
 import { notFound, redirect } from "next/navigation";
 export default async function Page({
@@ -7,7 +8,13 @@ export default async function Page({
   params: Promise<{ path?: string[] }>;
 }) {
   const route = (await params).path?.join("/");
-  if (!route) redirect("/register");
+  if (!route)
+    return (
+      <main>
+        <h1>Alumni Meet 2026</h1>
+        <a href="/register">Registration</a>
+      </main>
+    );
   if (
     ![
       "register",
@@ -35,6 +42,10 @@ export default async function Page({
         ended={Date.now() >= Date.parse("2026-12-27T00:00:00+05:30")}
       />
     );
+  }
+  if (route.startsWith("admin/")) {
+    const jwt = (await cookies()).get("skcet-organiser")?.value;
+    if (!jwt || !(await approved(jwt))) redirect("/admin");
   }
   return <Event route={route} />;
 }

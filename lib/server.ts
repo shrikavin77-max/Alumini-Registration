@@ -21,3 +21,20 @@ export function database() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+export function collegeEmail(email?: string) {
+  return !!email && /^25ad[0-9]{3}@skcet[.]ac[.]in$/i.test(email);
+}
+export async function approved(jwt: string) {
+  const db = database();
+  const {
+    data: { user },
+  } = await db.auth.getUser(jwt);
+  if (!user || !collegeEmail(user.email)) return false;
+  const { data, error } = await db.rpc("meet_api", {
+    op: "host",
+    actor: user.id,
+    payload: {},
+  });
+  return !error && Array.isArray(data);
+}

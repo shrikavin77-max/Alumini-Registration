@@ -8,7 +8,7 @@ Next.js App Router, TypeScript, Tailwind, Framer Motion and Supabase. Registrati
 
 1. Install Node 24 LTS or newer with npm. Run `npm ci` from this directory. Use distinct Supabase projects for rehearsal and production.
 2. In the Supabase SQL editor of a fresh project apply [the base migration](supabase/migrations/202612240001_event.sql) followed by [the event guard](supabase/migrations/202612250001_guard.sql) once as database owner. It expects the standard Supabase roles and supabase_realtime publication. Expose only the public schema for this app. Check that public.event_status is enabled in the Realtime publication. Keep meet private.
-3. Disable public signups in Supabase Auth. Create a confirmed email/password user for each organiser and allow only their Auth UUIDs in the private admin table. Public registration requires no Auth user.
+3. Disable public signups in Supabase Auth. Follow [Organiser approval](DEPLOYMENT.md#organiser-approval). Require a confirmed 25adXXX@skcet.ac.in address with three digits and a unique strong password. Allow only approved Auth UUIDs in the private admin table. Only designated event administrators also receive the event_admin flag in Supabase app_metadata. Public registration requires no Auth user.
 ```sql
 insert into meet.admins(uid) values ('REPLACE-WITH-AUTH-UUID');
 ```
@@ -29,7 +29,7 @@ Use a dedicated empty production Supabase project. Keep the rehearsal project in
 
 For an empty local rehearsal run npm run rehearse and visit http://127.0.0.1:3001/register or http://127.0.0.1:3001/admin. Ports 55445 and 55446 must be free. Same test login as below. Each launch creates a disposable database. Do not collect real attendance on this server.
 
-Run npm run demo on a local computer with port 3000, 55439 and 55440 free. Open http://127.0.0.1:3000/register and http://127.0.0.1:3000/admin. The local admin is admin@example.com with a temporary password printed in the demo terminal. It uses simulated admin authentication and polling with real local PostgreSQL. Restarting the demo resets the data. Never deploy the demo launcher.
+Run npm run demo on a local computer with port 3000, 55439 and 55440 free. Open http://127.0.0.1:3000/register and http://127.0.0.1:3000/admin. The local admin is 25ad001@skcet.ac.in with a temporary password printed in the demo terminal. It uses simulated admin authentication and polling with real local PostgreSQL. Restarting the demo resets the data. Never deploy the demo launcher.
 
 The demo launcher explicitly enables tests/demo.sql for 1,500 synthetic tickets on a disposable database. The SQL refuses a missing opt-in or an occupied database. Production migrations contain no seeds.
 
@@ -98,6 +98,8 @@ Database transactions serialize freeze, registration and advancement on one stat
 
 ## Windows launchers
 
-Use START_ALUMNI_APP.bat for development or START_PRODUCTION.bat for the optimized local build. Run only one at a time. Development uses only AppData/Local/SKCET-Alumni-2026/practice. Clear the browser test session on the development ticket screen to test another registration without removing any record. Without Supabase settings START_PRODUCTION.bat uses AppData/Local/SKCET-Alumni-2026/event-2026 with a separate admin.json. First startup checks an empty local event and opens it. Later starts preserve attendance and gate state. With Supabase configured, use the separate initialization procedure above. Never switch databases during attendance. Keep admin.json private. Never upload this directory. There is no automatic transfer to Supabase. Reconcile any real entries before opening a different database. The separate npm demo and rehearsal commands use disposable storage.
+Use START_ALUMNI_APP.bat for development or START_PRODUCTION.bat for the optimized local build. Run only one at a time. Development uses only AppData/Local/SKCET-Alumni-2026/practice. Clear the browser test session on the development ticket screen to test another registration without removing any record. Without Supabase settings START_PRODUCTION.bat uses AppData/Local/SKCET-Alumni-2026/event-2026 with a separate admin.json. This mode requires an existing approved local event. Startup never creates or opens a new event. Later starts preserve attendance and gate state. With Supabase configured, use the separate initialization procedure above. Never switch databases during attendance. Keep admin.json private. Never upload this directory. There is no automatic transfer to Supabase. Reconcile any real entries before opening a different database. The separate npm demo and rehearsal commands use disposable storage.
 
 START_PHONES.bat is an optional test helper only. It requires the Windows cloudflared executable in AppData/Local/SKCET-Alumni-2026, local practice running on IPv6 localhost and explicit permission to expose test registration traffic via Cloudflare. It generates a temporary PHONE_QR.html. Never use this for institutional attendance.
+
+Both Windows launchers print the URLs and wait. Manually open http://localhost:3000/admin, /register or /lucky-draw. Stop the current server with Ctrl+C before switching. The development launcher reads an optional private organiser.json containing email and password from the Windows practice folder only. Without that override the offline login is 25ad001@skcet.ac.in with the generated password in the corresponding admin.json. This email supersedes any legacy email in that file. Never deploy the Windows adapter or publish its files.

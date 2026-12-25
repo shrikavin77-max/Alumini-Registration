@@ -2,9 +2,13 @@
 
 **Decision — NO-GO for production.** Local checks passed. Hosted staging, production access, physical devices, restore and venue checks are missing. Do not equate passing a loopback test with capacity approval. See [release gates](PRODUCTION_CHECKLIST.md).
 
+## Final local verification, 25 December 2026
+
+Current JSON results supersede the earlier measurements below. Both isolated runs confirmed 3,000 synthetic registrations each with no failures, lost records or duplicate numbers. Worst wave P95 was 1,463 ms over HTTP and 307 ms for SQL at up to 500 concurrent submissions. An orphaned Windows test database child was stopped during HTTP cleanup. Both suites exited successfully. Production compilation, type checking, lint, unit, integration, browser and isolation tests passed. Both launchers started without opening a browser. Tested organiser login, rejection, refresh, logout and the local QR target. Hosted roles, production QR scanning and hosted capacity remain unverified. No live initialization was performed.
+
 ## Release rerun on 25 December 2026 at 10:28 IST
 
-The three linked JSON files now reflect this rerun. The detailed tables below describe the earlier baseline. Production build, typecheck, lint, both unit tests, integration, Chrome and Edge workflows and both load suites passed. In separate disposable runs, SQL and HTTP each confirmed 3,000 synthetic registrations with zero failures, losses or duplicate numbers. Maximum wave P95 was 337 ms for SQL and 1,318 ms for HTTP. Peak wave size was 500. Both Windows launchers returned a healthy database probe on port 3000 in a disposable user profile before intentional shutdown. Production dependency audit reported no known vulnerabilities.
+Historical run. The detailed tables below describe the earlier baseline. Production build, typecheck, lint, both unit tests, integration, Chrome and Edge workflows and both load suites passed. In separate disposable runs, SQL and HTTP each confirmed 3,000 synthetic registrations with zero failures, losses or duplicate numbers. Maximum wave P95 was 337 ms for SQL and 1,318 ms for HTTP. Peak wave size was 500. Both Windows launchers returned a healthy database probe on port 3000 in a disposable user profile before intentional shutdown. Production dependency audit reported no known vulnerabilities.
 
 Browser test builds use .next-test. The hosted initialization check now also applies to non-loopback database projects without the Vercel flag. No hosted staging, live database, official QR scan or restore was verified. The supplied GitHub repository was public and empty at inspection. Resolve visibility with the institution before deployment.
 

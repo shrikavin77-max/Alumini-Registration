@@ -63,3 +63,5 @@ registration*.json
 tickets*.json
 phone-url.txt
 *.local
+
+organiser.json

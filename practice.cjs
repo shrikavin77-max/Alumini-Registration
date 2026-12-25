@@ -42,7 +42,7 @@ exports.openPractice = async function openPractice(
         id: admin.id,
         email: admin.email,
         aud: "authenticated",
-        app_metadata: {},
+        app_metadata: { event_admin: true },
         user_metadata: {},
       };
       let data;
@@ -107,6 +107,10 @@ exports.openPractice = async function openPractice(
     const file = path.join(directory, "admin.json");
     const store = path.join(directory, "postgres");
     const fresh = !fs.existsSync(file) && !fs.existsSync(store);
+    if (fresh && event && port === 55462)
+      throw Error(
+        "Local event not initialized. Obtain organiser approval before creating an event. Use development for testing.",
+      );
     if (fresh && event && existed)
       throw Error(
         "Existing event folder without database. Check backups before proceeding.",
@@ -132,6 +136,14 @@ exports.openPractice = async function openPractice(
       if (!admin.email || !admin.password || !admin.id)
         throw Error("Check " + file);
     }
+    const loginFile = path.join(directory, "organiser.json");
+    if (port === 55460 && !event && fs.existsSync(loginFile)) {
+      const login = JSON.parse(fs.readFileSync(loginFile, "utf8"));
+      admin.email = login.email;
+      admin.password = login.password;
+    } else admin.email = "25ad001@skcet.ac.in";
+    if (!/^25ad[0-9]{3}@skcet[.]ac[.]in$/.test(admin.email) || !admin.password)
+      throw Error("Invalid local organiser configuration");
     db = new PGlite(store);
     if (fresh)
       await db.transaction(async (tx) => {

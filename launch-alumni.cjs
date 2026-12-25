@@ -57,9 +57,9 @@ async function main() {
   console.log(
     "Registration:    " +
       base +
-      "/register\nAdmin dashboard: " +
+      "/register\nAdmin Login: " +
       base +
-      "/admin\nLucky draw:      " +
+      "/admin\nLucky Draw:      " +
       base +
       "/lucky-draw\n",
   );
@@ -191,33 +191,14 @@ async function main() {
   let reason = "No response";
   while (!ended && Date.now() < deadline) {
     try {
-      const page = await get(address, "/register");
-      if (ended) return;
-      if (page.status !== 200 || !page.body.includes("Alumni Meet 2026"))
-        throw Error(
-          "Registration returned HTTP " +
-            page.status +
-            " or an unexpected page.",
-        );
       const health = await get(address, "/api/health");
       if (health.status !== 200 || JSON.parse(health.body).ok !== true) {
         console.error(
-          "ERROR: Database health check failed. Browser not opened. Check your Supabase URL, keys, network and both migrations. Press Ctrl+C to stop before retrying.",
+          "ERROR: Database health check failed. Check your Supabase URL, keys, network and both migrations. Press Ctrl+C to stop before retrying.",
         );
         return;
       }
-      console.log(
-        "Registration page and database ready. Opening your browser...",
-      );
-      const browser = spawnSync(
-        shell,
-        ["/d", "/c", "start", "", base + "/register"],
-        options,
-      );
-      if (browser.status !== 0)
-        console.warn(
-          "Browser launch failed. Open " + base + "/register manually.",
-        );
+      console.log("Server and database ready. Open a URL above manually.");
       return;
     } catch (e) {
       reason = e.message;

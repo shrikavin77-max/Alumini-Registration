@@ -37,6 +37,7 @@ export default function Organiser({ r }: { r: string }) {
   const game = r === "lucky-draw",
     history = r === "draw-history",
     admin = !game && !history;
+  const [controls, allow] = useState(false);
   const [session, S] = useState<Session | null>(null),
     [rows, R] = useState<Ticket[] | null>(null),
     [draw, D] = useState<Draw | null>(null),
@@ -53,11 +54,44 @@ export default function Organiser({ r }: { r: string }) {
           ? location.origin
           : ""),
     );
+    let generation = 0;
     const sub = db?.auth.onAuthStateChange((_, s) => {
-      S(s);
-      if (!s) R(null);
+      const current = ++generation;
+      if (!s) {
+        S(null);
+        R(null);
+        allow(false);
+        return;
+      }
+      const validate = async () => {
+        try {
+          const access = await request("session", {}, s.access_token);
+          if (current !== generation) return;
+          allow(access.controls);
+          S(s);
+          E("");
+        } catch (e: any) {
+          if (current !== generation) return;
+          S(null);
+          R(null);
+          allow(false);
+          E(
+            e.status === 401 || e.status === 403
+              ? "Please sign in with an approved organiser account."
+              : "Connection lost. Retrying…",
+          );
+          if (e.status !== 401 && e.status !== 403)
+            setTimeout(() => {
+              if (current === generation) validate();
+            }, 5000);
+        }
+      };
+      void validate();
     });
-    return () => sub?.data.subscription.unsubscribe();
+    return () => {
+      generation++;
+      sub?.data.subscription.unsubscribe();
+    };
   }, []);
   useEffect(() => {
     if (!db || (admin && !session)) return;
@@ -121,7 +155,14 @@ export default function Organiser({ r }: { r: string }) {
           E((old) => (old.includes("Retrying") ? "" : old));
         }
       } catch (e: any) {
-        if (active) E(e.message);
+        if (active) {
+          if (e.status === 401 || e.status === 403) {
+            R(null);
+            S(null);
+            allow(false);
+          }
+          E(e.message);
+        }
       } finally {
         running = false;
         if (again && active) {
@@ -181,7 +222,7 @@ export default function Organiser({ r }: { r: string }) {
       {!game && brand}
       {err && <aside role="alert">{err}</aside>}
       {game ? (
-        <Stage host={!!rows} d={draw} busy={busy} act={act} />
+        <Stage host={controls && !!rows} d={draw} busy={busy} act={act} />
       ) : history ? (
         <main>
           <h1>Draw history</h1>
@@ -193,6 +234,7 @@ export default function Organiser({ r }: { r: string }) {
         <main className="registration">
           <h1>Organiser login</h1>
           <form
+            method="post"
             onSubmit={(e) => {
               e.preventDefault();
               const fields = new FormData(e.currentTarget);
@@ -207,30 +249,41 @@ export default function Organiser({ r }: { r: string }) {
             }}
           >
             <label>
-              Email address
-              <input name="email" type="email" required />
+              College Email ID
+              <input
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+              />
             </label>
             <label>
               Password
-              <input name="password" type="password" required />
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
             </label>
-            <button disabled={busy}>Sign in</button>
+            <button disabled={busy}>Login</button>
           </form>
         </main>
       ) : (
         <main>
           <nav>
             <a href="/admin">Attendance</a>
-            <a href="/draw-history">Draw history</a>
+            <a href="/draw-history">Winner History</a>
             <button
               onClick={() =>
                 run(async () => {
+                  await request("logout");
                   const result = await db?.auth.signOut({ scope: "local" });
                   if (result?.error) throw result.error;
                 })
               }
             >
-              Sign out
+              Logout
             </button>
           </nav>
           {!rows ? (
@@ -264,32 +317,43 @@ export default function Organiser({ r }: { r: string }) {
                 <span>
                   Eligible participants <b>{eligible}</b>
                 </span>
+                <span>
+                  Total winners <b>{winners.size}</b>
+                </span>
+                <span>
+                  Registration <b>{opened ? "Open" : "Closed"}</b>
+                </span>
               </div>
               <nav>
                 <a href="/admin/qr">Registration QR code</a>
-                <button
-                  disabled={busy || !!locked}
-                  onClick={() => act(opened ? "close" : "open")}
-                >
-                  {opened ? "Close registration" : "Open registration"}
-                </button>
-                <button
-                  disabled={busy || !eligible}
-                  onClick={() => {
-                    if (locked) location.assign("/lucky-draw");
-                    else if (
-                      confirm(
-                        "Close registration and freeze all eligible numbers for this draw?",
-                      )
-                    )
-                      run(async () => {
-                        await call("freeze", { previous: draw?.id || 0 });
-                        location.assign("/lucky-draw");
-                      });
-                  }}
-                >
-                  {locked ? "Resume Lucky Draw" : "Start Lucky Draw"}
-                </button>
+                {controls && (
+                  <>
+                    {" "}
+                    <button
+                      disabled={busy || !!locked}
+                      onClick={() => act(opened ? "close" : "open")}
+                    >
+                      {opened ? "Close registration" : "Open registration"}
+                    </button>
+                    <button
+                      disabled={busy || !eligible}
+                      onClick={() => {
+                        if (locked) location.assign("/lucky-draw");
+                        else if (
+                          confirm(
+                            "Close registration and freeze all eligible numbers for this draw?",
+                          )
+                        )
+                          run(async () => {
+                            await call("freeze", { previous: draw?.id || 0 });
+                            location.assign("/lucky-draw");
+                          });
+                      }}
+                    >
+                      {locked ? "Resume Lucky Draw" : "Start Lucky Draw"}
+                    </button>
+                  </>
+                )}
               </nav>
               <Reception onSaved={() => refresh.current()} />
               <Attendance rows={rows} />
