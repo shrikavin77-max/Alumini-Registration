@@ -2,80 +2,80 @@
   "waves": [
     {
       "size": 50,
-      "avg": 126,
-      "p95": 182,
-      "p99": 189,
-      "recovery": 5
+      "avg": 132,
+      "p95": 195,
+      "p99": 203,
+      "recovery": 6
     },
     {
       "size": 100,
-      "avg": 70,
-      "p95": 133,
-      "p99": 137,
-      "recovery": 3
+      "avg": 67,
+      "p95": 126,
+      "p99": 136,
+      "recovery": 4
     },
     {
       "size": 250,
-      "avg": 81,
-      "p95": 151,
-      "p99": 158,
+      "avg": 93,
+      "p95": 167,
+      "p99": 173,
       "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 140,
+      "p95": 265,
+      "p99": 278,
+      "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 141,
+      "p95": 266,
+      "p99": 277,
+      "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 140,
+      "p95": 266,
+      "p99": 276,
+      "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 148,
+      "p95": 286,
+      "p99": 301,
+      "recovery": 1
     },
     {
       "size": 500,
       "avg": 150,
-      "p95": 287,
-      "p99": 300,
+      "p95": 278,
+      "p99": 290,
       "recovery": 2
-    },
-    {
-      "size": 500,
-      "avg": 152,
-      "p95": 286,
-      "p99": 298,
-      "recovery": 2
-    },
-    {
-      "size": 500,
-      "avg": 154,
-      "p95": 287,
-      "p99": 299,
-      "recovery": 1
-    },
-    {
-      "size": 500,
-      "avg": 157,
-      "p95": 296,
-      "p99": 309,
-      "recovery": 1
-    },
-    {
-      "size": 500,
-      "avg": 165,
-      "p95": 307,
-      "p99": 320,
-      "recovery": 1
     },
     {
       "size": 100,
-      "avg": 34,
-      "p95": 63,
-      "p99": 65,
+      "avg": 33,
+      "p95": 60,
+      "p99": 62,
       "recovery": 2
     }
   ],
   "failures": 0,
   "confirmed": 3000,
   "reads": 108,
-  "peakClientRSS": 72978432,
+  "peakClientRSS": 73363456,
   "activeSQL": 21,
   "connectionLimit": "100",
   "sessions": 22,
   "lost": 0,
   "duplicates": 0,
-  "dbBytes": "10525215",
+  "dbBytes": "10467871",
   "clientCPU": {
-    "user": 500000,
-    "system": 187000
+    "user": 578000,
+    "system": 297000
   }
 }

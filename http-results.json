@@ -2,72 +2,72 @@
   "waves": [
     {
       "size": 50,
-      "avg": 288,
-      "p95": 345,
-      "p99": 350,
-      "recoveryMs": 74
+      "avg": 420,
+      "p95": 493,
+      "p99": 500,
+      "recoveryMs": 112
     },
     {
       "size": 100,
-      "avg": 337,
-      "p95": 360,
-      "p99": 361,
-      "recoveryMs": 54
+      "avg": 444,
+      "p95": 466,
+      "p99": 467,
+      "recoveryMs": 70
     },
     {
       "size": 250,
-      "avg": 764,
-      "p95": 788,
-      "p99": 789,
-      "recoveryMs": 53
+      "avg": 1082,
+      "p95": 1109,
+      "p99": 1111,
+      "recoveryMs": 165
     },
     {
       "size": 500,
-      "avg": 1249,
-      "p95": 1284,
-      "p99": 1286,
-      "recoveryMs": 36
+      "avg": 1790,
+      "p95": 1832,
+      "p99": 1834,
+      "recoveryMs": 45
     },
     {
       "size": 500,
-      "avg": 1144,
-      "p95": 1174,
-      "p99": 1177,
-      "recoveryMs": 48
+      "avg": 1100,
+      "p95": 1131,
+      "p99": 1133,
+      "recoveryMs": 50
     },
     {
       "size": 500,
-      "avg": 1429,
-      "p95": 1463,
-      "p99": 1466,
-      "recoveryMs": 37
+      "avg": 1352,
+      "p95": 1391,
+      "p99": 1394,
+      "recoveryMs": 54
     },
     {
       "size": 500,
-      "avg": 1007,
-      "p95": 1038,
-      "p99": 1042,
-      "recoveryMs": 47
+      "avg": 1178,
+      "p95": 1210,
+      "p99": 1214,
+      "recoveryMs": 42
     },
     {
       "size": 500,
-      "avg": 990,
-      "p95": 1027,
-      "p99": 1037,
-      "recoveryMs": 43
+      "avg": 1221,
+      "p95": 1240,
+      "p99": 1252,
+      "recoveryMs": 46
     },
     {
       "size": 100,
-      "avg": 172,
-      "p95": 187,
-      "p99": 187,
-      "recoveryMs": 39
+      "avg": 232,
+      "p95": 243,
+      "p99": 244,
+      "recoveryMs": 44
     }
   ],
   "failed": 0,
   "retried": 0,
   "lost": 0,
   "duplicates": 0,
-  "peakDriverBytes": 311037952,
+  "peakDriverBytes": 287772672,
   "confirmed": 3000
 }

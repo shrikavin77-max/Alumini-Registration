@@ -79,11 +79,14 @@ try {
             after: Math.max(0, offset - 20),
           });
           assert.ok(Array.isArray(list));
-          if (offset)
+          if (offset) {
+            // Rotate through confirmed identities across waves to respect ticket limits.
+            const [uid] = tasks[metrics.reads % offset];
             assert.equal(
-              (await invoke(observer, "ticket", tasks[offset - 1][0], {})).n,
-              confirmed.get(tasks[offset - 1][0]),
+              (await invoke(observer, "ticket", uid, {})).n,
+              confirmed.get(uid),
             );
+          }
           metrics.reads++;
           await new Promise((r) => setTimeout(r, 15));
         } while (!done);
