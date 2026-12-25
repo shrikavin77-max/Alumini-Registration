@@ -4,65 +4,70 @@ import { useState, useEffect, useRef } from "react";
 import { Ticket, number, department } from "../lib/config";
 import { request as call } from "../lib/request";
 import { brand, DepartmentOptions, YearOptions } from "./shared";
-async function restoreTicket() {
-  const restore = async () => {
-    let legacyKey: string | null = null;
-    try {
-      legacyKey = localStorage.getItem("skcet-2026-browser");
-    } catch {
-      legacyKey = null;
-    }
-    const existing = await call("ticket", legacyKey ? { legacyKey } : {});
-    if (existing && legacyKey) {
-      try {
-        localStorage.removeItem("skcet-2026-browser");
-      } catch {
-        console.warn("Legacy browser storage unavailable");
-      }
-    }
-    return existing;
-  };
-  return navigator.locks
-    ? navigator.locks.request("skcet-2026", restore)
-    : restore();
+
+function legacyToken() {
+  try {
+    const key = localStorage.getItem("skcet-2026-browser");
+    return key && /^[a-f0-9]{64}$/.test(key) ? key : null;
+  } catch {
+    return null;
+  }
 }
-export default function Registration() {
-  const [ticket, T] = useState<Ticket | null>(),
+export default function Registration({
+  hasToken = true,
+  ended = false,
+}: {
+  hasToken?: boolean;
+  ended?: boolean;
+}) {
+  const [ticket, T] = useState<Ticket | null | undefined>(
+      hasToken ? undefined : null,
+    ),
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [slow, notice] = useState(false);
-  const draft = useRef<Record<string, string>>({});
+  const form = useRef<HTMLFormElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    let active = true;
-    if (ticket) {
-      result.current?.focus();
-      return;
+    if (ended) return;
+    const legacyKey = legacyToken();
+    if (!hasToken && !legacyKey) return;
+    const controller = new AbortController();
+    T(undefined);
+    call("ticket", legacyKey ? { legacyKey } : {}, undefined, controller.signal)
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        try {
+          if (value) sessionStorage.removeItem("meet-draft");
+          if (legacyKey && !hasToken)
+            localStorage.removeItem("skcet-2026-browser");
+        } catch {
+          /* Storage may be disabled. */
+        }
+        T(value);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) E(err.message);
+      });
+    return () => controller.abort();
+  }, [hasToken, ended]);
+  useEffect(() => {
+    if (ticket) result.current?.focus();
+    if (ticket !== null || !form.current) return;
+    try {
+      const draft = JSON.parse(sessionStorage.getItem("meet-draft") || "{}");
+      for (const key of ["name", "dept", "batch"]) {
+        const el = form.current.elements.namedItem(key);
+        if (
+          (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) &&
+          !el.value &&
+          typeof draft[key] === "string"
+        )
+          el.value = draft[key];
+      }
+    } catch {
+      /* A draft is optional. */
     }
-
-    if (!ticket && ticket !== null)
-      restoreTicket()
-        .then((v) => {
-          if (active) {
-            try {
-              if (v) sessionStorage.removeItem("meet-draft");
-              else
-                draft.current =
-                  JSON.parse(sessionStorage.getItem("meet-draft") || "{}") ||
-                  {};
-            } catch {
-              draft.current = {};
-            }
-            T(v);
-          }
-        })
-        .catch((e) => {
-          if (active) E(e.message);
-        });
-
-    return () => {
-      active = false;
-    };
   }, [ticket]);
   return (
     <>
@@ -70,7 +75,9 @@ export default function Registration() {
       <main className="registration">
         <h1>Alumni Meet 2026</h1>
         <p className="date">26 December 2026</p>
-        {ticket === undefined ? (
+        {ended ? (
+          <p role="alert">The event has ended.</p>
+        ) : ticket === undefined ? (
           error ? (
             <div role="alert">
               {error}
@@ -100,6 +107,8 @@ export default function Registration() {
           </div>
         ) : (
           <form
+            ref={form}
+            method="post"
             onSubmit={async (e) => {
               e.preventDefault();
               if (busy) return;
@@ -115,11 +124,32 @@ export default function Registration() {
               B(true);
               E("");
               try {
+                // Bootstrap the HttpOnly credential only on submission. A second
+                // tab may already have completed registration while this form was open.
+                const submit = async () => {
+                  const existing = await call("ticket");
+                  return (
+                    existing ??
+                    (await call("register", {
+                      ...fields,
+                      batch: Number(fields.batch),
+                    }))
+                  );
+                };
                 T(
-                  await call("register", {
-                    ...fields,
-                    batch: Number(fields.batch),
-                  }),
+                  navigator.locks
+                    ? await navigator.locks.request(
+                        "skcet-2026",
+                        { ifAvailable: true },
+                        (lock) => {
+                          if (!lock)
+                            throw Error(
+                              "Registration is in progress in another tab. Please retry.",
+                            );
+                          return submit();
+                        },
+                      )
+                    : await submit(),
                 );
                 try {
                   sessionStorage.removeItem("meet-draft");
@@ -145,7 +175,7 @@ export default function Registration() {
                 minLength={2}
                 maxLength={80}
                 name="name"
-                defaultValue={draft.current.name}
+
                 autoComplete="name"
               />
             </label>
@@ -153,7 +183,7 @@ export default function Registration() {
               Department
               <select
                 required
-                defaultValue={draft.current.dept || ""}
+
                 name="dept"
               >
                 <option value="" disabled>
@@ -166,7 +196,7 @@ export default function Registration() {
               Batch (passed-out year)
               <select
                 required
-                defaultValue={draft.current.batch || ""}
+
                 name="batch"
               >
                 <option value="" disabled>

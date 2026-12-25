@@ -15,7 +15,7 @@ const js = (
   await build({
     stdin: {
       contents:
-        'import {createRoot} from "react-dom/client";import Registration from "./app/registration";createRoot(document.getElementById("root")).render(<Registration/>);',
+        'import {createRoot} from "react-dom/client";import Registration from "./app/registration";const root=document.getElementById("root");createRoot(root).render(<Registration hasToken={root.hasAttribute("data-ticket")} ended={root.hasAttribute("data-ended")}/>);',
       loader: "tsx",
       resolveDir: process.cwd(),
     },
@@ -57,11 +57,24 @@ const server = createServer(async (req, res) => {
   );
   try {
     const path = req.url.split("?")[0];
+    const token = req.headers.cookie?.match(
+      /(?:^|; *)__Host-skcet26=([a-f0-9]{64})(?:;|$)/,
+    )?.[1];
     if (req.method === "GET" && assets.has(path)) {
       const [type, data] = assets.get(path);
+      const marker =
+        Date.now() >= Date.parse("2026-12-27T00:00:00+05:30")
+          ? "data-ended"
+          : token
+            ? "data-ticket"
+            : "";
       return res
         .writeHead(200, { "Content-Type": type + "; charset=utf-8" })
-        .end(data);
+        .end(
+          path === "/register"
+            ? data.replace('id="root"', 'id="root" ' + marker)
+            : data,
+        );
     }
     if (
       !origin ||
@@ -78,9 +91,6 @@ const server = createServer(async (req, res) => {
     }
     const { op, name, dept, batch } = JSON.parse(raw);
     if (!["ticket", "register"].includes(op)) return fail(403);
-    const token = req.headers.cookie?.match(
-      /(?:^|; *)__Host-skcet26=([a-f0-9]{64})(?:;|$)/,
-    )?.[1];
     const reply = await fetch("http://[::1]:3000/api", {
       method: "POST",
       headers: {
@@ -108,15 +118,21 @@ const server = createServer(async (req, res) => {
 server.listen(55461, "127.0.0.1", () => {
   if (process.argv.includes("--local-test")) {
     origin = "http://127.0.0.1:55461";
-    import("playwright-core").then(async ({chromium})=>{
-      const browser=await chromium.launch({channel:"msedge"});
+    import("playwright-core").then(async ({ chromium }) => {
+      const browser = await chromium.launch({ channel: "msedge" });
       try {
-        const page=await browser.newPage({viewport:{width:375,height:760}});
-        await page.goto(origin+"/register");
-        await page.locator("select").first().waitFor({timeout:8000});
-        if ((await page.request.get(origin+"/admin")).status()!==403) throw Error("admin exposed");
+        const page = await browser.newPage({
+          viewport: { width: 375, height: 760 },
+        });
+        await page.goto(origin + "/register");
+        await page.locator("select").first().waitFor({ timeout: 8000 });
+        if ((await page.request.get(origin + "/admin")).status() !== 403)
+          throw Error("admin exposed");
         console.log("Mobile form loaded, admin blocked");
-      } finally { await browser.close(); server.close(); }
+      } finally {
+        await browser.close();
+        server.close();
+      }
     });
     return;
   }

@@ -16,6 +16,11 @@ export async function quality(browser) {
       hasTouch: true,
     });
     const errors = [];
+    let lookups = 0;
+    p.on("request", (req) => {
+      if (req.url().endsWith("/api") && req.postDataJSON()?.op === "ticket")
+        lookups++;
+    });
     p.on("pageerror", (e) => errors.push(e.message));
     const net = await p.context().newCDPSession(p);
     await net.send("Network.enable");
@@ -34,7 +39,12 @@ export async function quality(browser) {
       requests++;
     });
     const begin = Date.now();
-    await p.goto(url, { waitUntil: "networkidle", timeout: 90000 });
+    const initial = await p.goto(url, {
+      waitUntil: "networkidle",
+      timeout: 90000,
+    });
+    assert.match(await initial.text(), /<form/);
+    assert.equal(lookups, 0);
     await p.locator("form button").waitFor({ timeout: 45000 });
     const readyMs = Date.now() - begin;
     await p.evaluate(() => document.fonts.ready.then(() => true));
@@ -68,6 +78,24 @@ export async function quality(browser) {
     }
     await p.locator("form button").click();
     await p.locator(".success").waitFor({ timeout: 45000 });
+    if (name === "cold") {
+      const number = await p.locator(".lucky strong").innerText();
+      await p.unroute("**/api");
+      for (const stall of [false, true]) {
+        await p.route("**/api", (route) =>
+          stall ? undefined : route.fulfill({ status: 503 }),
+        );
+        await p.reload();
+        await p
+          .getByRole("button", { name: "Retry" })
+          .waitFor({ timeout: 11000 });
+        assert.equal(await p.locator("form").count(), 0);
+        await p.unroute("**/api");
+        await p.getByRole("button", { name: "Retry" }).click();
+        assert.equal(await p.locator(".lucky strong").innerText(), number);
+      }
+      console.log("Ticket server failure, timeout and safe retry passed");
+    }
     assert.deepEqual(errors, []);
     await p.close();
   }

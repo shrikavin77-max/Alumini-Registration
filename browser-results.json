@@ -4,35 +4,35 @@
     "width": 390,
     "latency": 0,
     "kbps": 0,
-    "bytes": 167647,
-    "requests": 9,
-    "readyMs": 734
+    "bytes": 167989,
+    "requests": 8,
+    "readyMs": 635
   },
   {
     "name": "slow3g",
     "width": 320,
     "latency": 400,
     "kbps": 400,
-    "bytes": 167647,
-    "requests": 9,
-    "readyMs": 5344
+    "bytes": 167989,
+    "requests": 8,
+    "readyMs": 4793
   },
   {
     "name": "slow4g",
     "width": 430,
     "latency": 150,
     "kbps": 1600,
-    "bytes": 167647,
-    "requests": 9,
-    "readyMs": 2049
+    "bytes": 167989,
+    "requests": 8,
+    "readyMs": 1740
   },
   {
     "name": "latency",
     "width": 375,
     "latency": 850,
     "kbps": 5000,
-    "bytes": 167647,
-    "requests": 9,
-    "readyMs": 4076
+    "bytes": 167989,
+    "requests": 8,
+    "readyMs": 3173
   }
 ]
