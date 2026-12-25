@@ -10,7 +10,16 @@ import confetti from "canvas-confetti";
 import { verify } from "../lib/verify.mjs";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const db = url && key ? createClient(url, key) : null;
+const db =
+  url && key
+    ? createClient(
+        url,
+        key,
+        url === "http://127.0.0.1:55462"
+          ? { auth: { storageKey: "skcet-local-event-auth" } }
+          : {},
+      )
+    : null;
 import { brand, DepartmentOptions, YearOptions } from "./shared";
 import { request } from "../lib/request";
 async function call(op: string, payload = {}) {

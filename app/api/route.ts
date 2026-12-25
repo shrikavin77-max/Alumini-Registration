@@ -44,6 +44,18 @@ export async function POST(req: Request) {
       requestId,
     } = JSON.parse(raw);
     if (
+      process.env.NODE_ENV === "development" &&
+      op === "clearPractice" &&
+      process.env.SKCET_DESKTOP_DEV === "1" &&
+      !process.env.VERCEL &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:55460" &&
+      origin === "http://localhost:3000" &&
+      req.headers.get("host") === "localhost:3000"
+    ) {
+      (await cookies()).delete("skcet26-55460");
+      return Response.json(true, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (
       ![
         "register",
         "ticket",
@@ -149,8 +161,11 @@ export async function POST(req: Request) {
       op,
       actor,
       payload: {
-        hosted: process.env.VERCEL === "1" ||
-          !process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith("http://127.0.0.1:"),
+        hosted:
+          process.env.VERCEL === "1" ||
+          !process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith(
+            "http://127.0.0.1:",
+          ),
         name,
         batch,
         dept,

@@ -4,7 +4,11 @@ const path = require("node:path");
 const { randomUUID, randomBytes } = require("node:crypto");
 const http = require("node:http");
 
-exports.openPractice = async function openPractice(directory, port = 55460) {
+exports.openPractice = async function openPractice(
+  directory,
+  port = 55460,
+  event = false,
+) {
   const { PGlite } = require("@electric-sql/pglite");
   const origin = "http://localhost:3000";
   const host = "127.0.0.1:" + port;
@@ -44,14 +48,12 @@ exports.openPractice = async function openPractice(directory, port = 55460) {
       let data;
       if (route === "POST /auth/v1/token") {
         if (b.email !== admin.email || b.password !== admin.password)
-          return res
-            .writeHead(400)
-            .end(
-              JSON.stringify({
-                message: "Please sign in with the local practice credentials.",
-                code: "invalid_credentials",
-              }),
-            );
+          return res.writeHead(400).end(
+            JSON.stringify({
+              message: "Please sign in with the local practice credentials.",
+              code: "invalid_credentials",
+            }),
+          );
         const access_token = randomUUID();
         sessions.set(access_token, Date.now() + 86400000);
         data = {
@@ -100,10 +102,15 @@ exports.openPractice = async function openPractice(directory, port = 55460) {
     await db?.close();
   }
   try {
+    const existed = fs.existsSync(directory);
     fs.mkdirSync(directory, { recursive: true });
     const file = path.join(directory, "admin.json");
     const store = path.join(directory, "postgres");
     const fresh = !fs.existsSync(file) && !fs.existsSync(store);
+    if (fresh && event && existed)
+      throw Error(
+        "Existing event folder without database. Check backups before proceeding.",
+      );
     if (fresh) {
       admin = {
         email: "admin@skcet.local",
@@ -139,8 +146,43 @@ exports.openPractice = async function openPractice(directory, port = 55460) {
             ),
           );
         await tx.query("insert into meet.admins values($1)", [admin.id]);
+        if (event) {
+          const check =
+            await tx.query(`select 1 from public.event_status where id=1
+            and not opened and total=0 and revision=0
+            and not exists(select from meet.alumni)
+            and not exists(select from meet.draws)
+            and not exists(select from meet.rounds)`);
+          if (check.rows.length !== 1)
+            throw Error("Event is not empty. Initialization blocked.");
+          await tx.exec(
+            "alter table meet.alumni add constraint production_no_demo check (identity_key not like 'demo-%')",
+          );
+        }
         await tx.exec("update public.event_status set opened=true");
       });
+    if (event) {
+      const {
+        rows: [state],
+      } =
+        await db.query(`select total, (select count(*)::int from meet.alumni) as attendance,
+        (select coalesce(max(n),0) from meet.alumni) as last from public.event_status where id=1
+        and exists(select from pg_constraint where conrelid='meet.alumni'::regclass and conname='production_no_demo' and convalidated)`);
+      if (
+        !state ||
+        state.total !== state.attendance ||
+        state.total !== state.last
+      )
+        throw Error(
+          "Event verification failed. Check records before continuing.",
+        );
+      console.log(
+        "Local event attendance:",
+        state.attendance,
+        "Last assigned:",
+        state.last,
+      );
+    }
     if (
       !(await db.query("select 1 from meet.admins where uid=$1", [admin.id]))
         .rows.length
@@ -148,14 +190,16 @@ exports.openPractice = async function openPractice(directory, port = 55460) {
       throw Error("Practice administrator mismatch. Check " + file);
     ready = true;
     console.log(
-      "LOCAL PRACTICE ONLY - stored on this PC. Admin login details: " + file,
+      (event ? "LOCAL EVENT 2026" : "LOCAL PRACTICE ONLY") +
+        " - stored on this PC. Admin login details: " +
+        file,
     );
     return {
       close,
       env: {
         NEXT_PUBLIC_EVENT_URL: origin,
         NEXT_PUBLIC_SUPABASE_URL: "http://" + host,
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: "practice",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: event ? "local-event" : "practice",
         SUPABASE_SERVICE_ROLE_KEY: secret,
       },
     };

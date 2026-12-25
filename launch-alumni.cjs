@@ -73,6 +73,10 @@ async function main() {
     "SUPABASE_SERVICE_ROLE_KEY",
   ].filter((k) => !combinedEnv[k]?.trim());
   const local = missing.length === 3 && !combinedEnv.VERCEL;
+  if (!prod && !local)
+    throw Error(
+      "Development launcher requires isolated local practice storage. Remove Supabase settings from this development environment.",
+    );
   if (missing.length && !local)
     throw Error(
       "Missing database configuration: " +
@@ -123,8 +127,10 @@ async function main() {
         "AppData",
         "Local",
         "SKCET-Alumni-2026",
-        "practice",
+        prod ? "event-2026" : "practice",
       ),
+      prod ? 55462 : 55460,
+      prod,
     );
     Object.assign(options.env, practice.env, {
       SKCET_LOCAL_BUILD: prod ? "1" : "0",

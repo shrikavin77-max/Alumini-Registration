@@ -126,6 +126,11 @@ export async function browserTest(q, admin) {
     await see("2001");
     await page.reload();
     await see("2001");
+    assert.equal(await page.getByText(/Clear this browser/).count(), 0);
+    const deniedClear = await page.request.post("http://127.0.0.1:55441/api", {
+      data: { op: "clearPractice" },
+    });
+    assert.equal(deniedClear.status(), 400);
     const other = await browser.newPage({
       viewport: { width: 320, height: 720 },
     });

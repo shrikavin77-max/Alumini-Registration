@@ -5,7 +5,11 @@ import { Ticket, number, department } from "../lib/config";
 import { request as call } from "../lib/request";
 import { brand, DepartmentOptions, YearOptions } from "./shared";
 
+const localEvent =
+  process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:55462";
+const draftKey = localEvent ? "meet-draft-event-2026" : "meet-draft";
 function legacyToken() {
+  if (localEvent) return null;
   try {
     const key = localStorage.getItem("skcet-2026-browser");
     return key && /^[a-f0-9]{64}$/.test(key) ? key : null;
@@ -23,6 +27,7 @@ export default function Registration({
   const [ticket, T] = useState<Ticket | null | undefined>(
       hasToken ? undefined : null,
     ),
+    [ready, setReady] = useState(false),
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [slow, notice] = useState(false);
@@ -30,6 +35,7 @@ export default function Registration({
   const result = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (ended) return;
+    setReady(true);
     const legacyKey = legacyToken();
     if (!hasToken && !legacyKey) return;
     const controller = new AbortController();
@@ -38,7 +44,7 @@ export default function Registration({
       .then((value) => {
         if (controller.signal.aborted) return;
         try {
-          if (value) sessionStorage.removeItem("meet-draft");
+          if (value) sessionStorage.removeItem(draftKey);
           if (legacyKey && !hasToken)
             localStorage.removeItem("skcet-2026-browser");
         } catch {
@@ -55,7 +61,7 @@ export default function Registration({
     if (ticket) result.current?.focus();
     if (ticket !== null || !form.current) return;
     try {
-      const draft = JSON.parse(sessionStorage.getItem("meet-draft") || "{}");
+      const draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}");
       for (const key of ["name", "dept", "batch"]) {
         const el = form.current.elements.namedItem(key);
         if (
@@ -104,6 +110,29 @@ export default function Registration({
               Your lucky number is saved. Scan the same QR code again to view
               your ticket.
             </b>
+            {process.env.NODE_ENV === "development" &&
+              process.env.NEXT_PUBLIC_SUPABASE_URL ===
+                "http://127.0.0.1:55460" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    B(true);
+                    try {
+                      await call("clearPractice");
+                      localStorage.removeItem("skcet-2026-browser");
+                      sessionStorage.removeItem(draftKey);
+                      location.reload();
+                    } catch {
+                      E("Could not clear the test session. Please retry.");
+                      B(false);
+                    }
+                  }}
+                >
+                  Clear this browser’s test session
+                </button>
+              )}
+            {error && <p role="alert">{error}</p>}
           </div>
         ) : (
           <form
@@ -116,7 +145,7 @@ export default function Registration({
               const timer = setTimeout(() => notice(true), 3000);
               let saved = false;
               try {
-                sessionStorage.setItem("meet-draft", JSON.stringify(fields));
+                sessionStorage.setItem(draftKey, JSON.stringify(fields));
                 saved = true;
               } catch {
                 saved = false;
@@ -152,7 +181,7 @@ export default function Registration({
                     : await submit(),
                 );
                 try {
-                  sessionStorage.removeItem("meet-draft");
+                  sessionStorage.removeItem(draftKey);
                 } catch {
                   console.warn("Browser storage unavailable");
                 }
@@ -207,7 +236,7 @@ export default function Registration({
             </label>
             {error && <p role="alert">{error}</p>}
             {slow && <p role="status">Your connection is slow. Please wait.</p>}
-            <button disabled={busy}>
+            <button disabled={!ready || busy}>
               {busy ? "Registering…" : "Register"}
             </button>
             <p className="privacy">
