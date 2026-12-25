@@ -1,0 +1,73 @@
+{
+  "waves": [
+    {
+      "size": 50,
+      "avg": 379,
+      "p95": 431,
+      "p99": 439,
+      "recoveryMs": 78
+    },
+    {
+      "size": 100,
+      "avg": 360,
+      "p95": 375,
+      "p99": 375,
+      "recoveryMs": 55
+    },
+    {
+      "size": 250,
+      "avg": 766,
+      "p95": 786,
+      "p99": 787,
+      "recoveryMs": 43
+    },
+    {
+      "size": 500,
+      "avg": 1282,
+      "p95": 1318,
+      "p99": 1320,
+      "recoveryMs": 47
+    },
+    {
+      "size": 500,
+      "avg": 1029,
+      "p95": 1058,
+      "p99": 1061,
+      "recoveryMs": 44
+    },
+    {
+      "size": 500,
+      "avg": 1071,
+      "p95": 1100,
+      "p99": 1102,
+      "recoveryMs": 44
+    },
+    {
+      "size": 500,
+      "avg": 1147,
+      "p95": 1180,
+      "p99": 1182,
+      "recoveryMs": 42
+    },
+    {
+      "size": 500,
+      "avg": 1066,
+      "p95": 1089,
+      "p99": 1091,
+      "recoveryMs": 43
+    },
+    {
+      "size": 100,
+      "avg": 214,
+      "p95": 222,
+      "p99": 222,
+      "recoveryMs": 43
+    }
+  ],
+  "failed": 0,
+  "retried": 0,
+  "lost": 0,
+  "duplicates": 0,
+  "peakDriverBytes": 286547968,
+  "confirmed": 3000
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "cold",
+    "width": 390,
+    "latency": 0,
+    "kbps": 0,
+    "bytes": 167647,
+    "requests": 9,
+    "readyMs": 734
+  },
+  {
+    "name": "slow3g",
+    "width": 320,
+    "latency": 400,
+    "kbps": 400,
+    "bytes": 167647,
+    "requests": 9,
+    "readyMs": 5344
+  },
+  {
+    "name": "slow4g",
+    "width": 430,
+    "latency": 150,
+    "kbps": 1600,
+    "bytes": 167647,
+    "requests": 9,
+    "readyMs": 2049
+  },
+  {
+    "name": "latency",
+    "width": 375,
+    "latency": 850,
+    "kbps": 5000,
+    "bytes": 167647,
+    "requests": 9,
+    "readyMs": 4076
+  }
+]

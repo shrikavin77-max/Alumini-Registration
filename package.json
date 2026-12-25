@@ -1,0 +1,55 @@
+{
+  "name": "alumini-meet",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib",
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node tests/run.mjs",
+    "demo": "node tests/local-demo.mjs",
+    "rehearse": "node tests/local-demo.mjs --empty",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint app tests lib --deny-warnings",
+    "unit": "node --test tests/unit.mjs",
+    "integration": "node tests/run.mjs",
+    "e2e": "node tests/check.mjs",
+    "load": "node tests/load.mjs",
+    "load:http": "node tests/check.mjs --http"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/open-sans": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "canvas-confetti": "^1.9.4",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "prettier": "^3.10.3",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  },
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "esbuild": "^0.28.2",
+    "oxlint": "^1.99.0",
+    "playwright-core": "^1.66.1"
+  }
+}

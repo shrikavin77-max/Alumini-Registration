@@ -1,0 +1,81 @@
+{
+  "waves": [
+    {
+      "size": 50,
+      "avg": 130,
+      "p95": 185,
+      "p99": 192,
+      "recovery": 7
+    },
+    {
+      "size": 100,
+      "avg": 72,
+      "p95": 132,
+      "p99": 138,
+      "recovery": 5
+    },
+    {
+      "size": 250,
+      "avg": 85,
+      "p95": 157,
+      "p99": 162,
+      "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 148,
+      "p95": 282,
+      "p99": 296,
+      "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 157,
+      "p95": 299,
+      "p99": 311,
+      "recovery": 3
+    },
+    {
+      "size": 500,
+      "avg": 189,
+      "p95": 337,
+      "p99": 350,
+      "recovery": 2
+    },
+    {
+      "size": 500,
+      "avg": 167,
+      "p95": 318,
+      "p99": 329,
+      "recovery": 1
+    },
+    {
+      "size": 500,
+      "avg": 161,
+      "p95": 308,
+      "p99": 320,
+      "recovery": 2
+    },
+    {
+      "size": 100,
+      "avg": 34,
+      "p95": 63,
+      "p99": 66,
+      "recovery": 1
+    }
+  ],
+  "failures": 0,
+  "confirmed": 3000,
+  "reads": 114,
+  "peakClientRSS": 86888448,
+  "activeSQL": 21,
+  "connectionLimit": "100",
+  "sessions": 22,
+  "lost": 0,
+  "duplicates": 0,
+  "dbBytes": "10476063",
+  "clientCPU": {
+    "user": 469000,
+    "system": 407000
+  }
+}
